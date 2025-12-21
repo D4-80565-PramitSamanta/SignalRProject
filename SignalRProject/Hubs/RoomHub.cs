@@ -56,7 +56,8 @@ public class RoomHub : Hub
                 AvailableCount = r.AvailableCount,
                 BookedBy = null,
                 BookedAt = null,
-                CurrentBookingUser = null
+                CurrentBookingUser = null,
+                BookingHistory = null
             }).ToList();
         }
 
@@ -134,34 +135,34 @@ public class RoomHub : Hub
         }
     }
 
-    public async Task CancelBooking(int roomId)
-    {
-        var isAdmin = _adminConnections.ContainsKey(Context.ConnectionId) && _adminConnections[Context.ConnectionId];
+    //public async Task CancelBooking(int roomId)
+    //{
+    //    var isAdmin = _adminConnections.ContainsKey(Context.ConnectionId) && _adminConnections[Context.ConnectionId];
 
-        // Only admins can cancel booked rooms
-        if (!isAdmin)
-        {
-            var room = _roomService.GetRoomById(roomId);
-            if (room?.Status == RoomStatus.Booked)
-            {
-                await Clients.Caller.SendAsync("BookingFailed", roomId, "Only admins can check out booked rooms");
-                return;
-            }
-        }
+    //    // Only admins can cancel booked rooms
+    //    if (!isAdmin)
+    //    {
+    //        var room = _roomService.GetRoomById(roomId);
+    //        if (room?.Status == RoomStatus.Booked)
+    //        {
+    //            await Clients.Caller.SendAsync("BookingFailed", roomId, "Only admins can check out booked rooms");
+    //            return;
+    //        }
+    //    }
 
-        var userName = _userNames.ContainsKey(Context.ConnectionId) ? _userNames[Context.ConnectionId] : "Guest";
-        var success = _roomService.CancelBooking(roomId, isAdmin ? "" : userName);
+    //    var userName = _userNames.ContainsKey(Context.ConnectionId) ? _userNames[Context.ConnectionId] : "Guest";
+    //    var success = _roomService.CancelBooking(roomId, isAdmin ? "" : userName);
 
-        if (success)
-        {
-            var room = _roomService.GetRoomById(roomId);
-            await BroadcastRoomUpdate(room, $"Room {room.RoomNumber} is now available");
-        }
-        else
-        {
-            await Clients.Caller.SendAsync("BookingFailed", roomId, "You can only cancel your own booking");
-        }
-    }
+    //    if (success)
+    //    {
+    //        var room = _roomService.GetRoomById(roomId);
+    //        await BroadcastRoomUpdate(room, $"Room {room.RoomNumber} is now available");
+    //    }
+    //    else
+    //    {
+    //        await Clients.Caller.SendAsync("BookingFailed", roomId, "You can only cancel your own booking");
+    //    }
+    //}
 
     public async Task SetMaintenance(int roomId, bool isMaintenance)
     {

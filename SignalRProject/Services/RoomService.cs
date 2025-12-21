@@ -44,7 +44,7 @@ public class RoomService
         lock (_lock)
         {
             var room = _rooms.FirstOrDefault(r => r.Id == roomId);
-            if (room == null || room.Status != RoomStatus.Available || room.AvailableCount <= 0)
+            if (room == null || room.Status == RoomStatus.Maintenance || room.AvailableCount <= 0)
                 return false;
 
             room.Status = RoomStatus.Booking;
@@ -61,7 +61,13 @@ public class RoomService
             if (room == null || room.Status != RoomStatus.Booking || room.CurrentBookingUser != userName)
                 return false;
 
-            room.Status = RoomStatus.Booked;
+            room.BookingHistory.Add(new BookingHistory
+            {
+                UserName = userName,
+                BookedAt = DateTime.Now
+            });
+
+            room.Status = RoomStatus.Available;
             room.BookedBy = userName;
             room.BookedAt = DateTime.Now;
             room.AvailableCount--;
@@ -70,25 +76,25 @@ public class RoomService
         }
     }
 
-    public bool CancelBooking(int roomId, string userName)
-    {
-        lock (_lock)
-        {
-            var room = _rooms.FirstOrDefault(r => r.Id == roomId);
-            if (room == null)
-                return false;
+    //public bool CancelBooking(int roomId, string userName)
+    //{
+    //    lock (_lock)
+    //    {
+    //        var room = _rooms.FirstOrDefault(r => r.Id == roomId);
+    //        if (room == null)
+    //            return false;
 
-            // Only the user who started booking can cancel it
-            if (room.Status == RoomStatus.Booking && room.CurrentBookingUser != userName)
-                return false;
+    //        // Only the user who started booking can cancel it
+    //        if (room.Status == RoomStatus.Booking && room.CurrentBookingUser != userName)
+    //            return false;
 
-            room.Status = RoomStatus.Available;
-            room.BookedBy = null;
-            room.BookedAt = null;
-            room.CurrentBookingUser = null;
-            return true;
-        }
-    }
+    //        room.Status = RoomStatus.Available;
+    //        room.BookedBy = null;
+    //        room.BookedAt = null;
+    //        room.CurrentBookingUser = null;
+    //        return true;
+    //    }
+    //}
 
     public bool SetMaintenance(int roomId, bool isMaintenance)
     {

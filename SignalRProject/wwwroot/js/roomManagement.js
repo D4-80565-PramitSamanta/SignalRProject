@@ -24,7 +24,11 @@ connection.onclose(() => {
 connection.on("AdminAccessGranted", () => {
     isAdmin = true;
     hasJoined = true;
-    document.getElementById('userRole').textContent = '👑 Admin Mode - Full Access';
+    const nameWrapper = document.getElementById('userNameWrapper');
+    if (nameWrapper) {
+        nameWrapper.style.display = 'none';
+    }
+    document.getElementById('userRole').textContent = 'Admin Mode - Full Access';
     document.getElementById('userRole').style.color = '#fbbf24';
     document.getElementById('adminLoginBox').style.display = 'none';
     showNotification("Welcome Admin! You have full access.");
@@ -34,13 +38,11 @@ connection.on("AdminAccessDenied", () => {
     showNotification("Invalid admin password", true);
 });
 
-// Receive all rooms
 connection.on("ReceiveRooms", (receivedRooms) => {
     rooms = receivedRooms;
     renderRooms();
 });
 
-// Real-time room status update with custom notification message
 connection.on("RoomStatusChanged", (updatedRoom, notificationMessage) => {
     const index = rooms.findIndex(r => r.id === updatedRoom.id);
     if (index !== -1) {
@@ -81,6 +83,13 @@ async function joinAsAdmin() {
 async function joinAsGuest() {
     isAdmin = false;
     hasJoined = true;
+    const nameInput = document.getElementById('userName');
+    currentUserName = nameInput.value || 'Guest';
+
+    // lock name after join
+    nameInput.readOnly = true;
+    nameInput.style.background = '#e5e7eb';
+    nameInput.style.cursor = 'not-allowed';
     currentUserName = document.getElementById('userName').value || 'Guest';
     document.getElementById('userRole').textContent = '👤 Guest Mode - Limited Access';
     document.getElementById('userRole').style.color = '#4ade80';
@@ -115,21 +124,29 @@ function renderRooms() {
                 }
             }
         } else if (room.status === 1) { // Booking
-            actionButtons = `
-                <button class="btn btn-book" onclick="completeBooking(${room.id})">Complete Booking</button>
-                <button class="btn btn-cancel" onclick="cancelBooking(${room.id})">Cancel</button>
-            `;
-        } else if (room.status === 2) { // Booked
-            if (isAdmin) {
+            if (!isAdmin && room.currentBookingUser === currentUserName) {
                 actionButtons = `
-                    <button class="btn btn-cancel" onclick="cancelBooking(${room.id})">Check Out</button>
-                `;
+            <button class="btn btn-book" onclick="completeBooking(${room.id})">Complete Booking</button>
+            <button class="btn btn-cancel" onclick="cancelBooking(${room.id})">Cancel</button>
+        `;
             } else {
                 actionButtons = `
-                    <button class="btn btn-cancel" disabled>Booked</button>
-                `;
+            <button class="btn btn-book" disabled>Booking in progress</button>
+        `;
             }
-        } else if (room.status === 3) { // Maintenance
+        }
+        //else if (room.status === 2) { // Booked
+        //    if (isAdmin) {
+        //        actionButtons = `
+        //            <button class="btn btn-cancel" onclick="cancelBooking(${room.id})">Check Out</button>
+        //        `;
+        //    } else {
+        //        actionButtons = `
+        //            <button class="btn btn-cancel" disabled>Booked</button>
+        //        `;
+        //    }
+        //}
+        else if (room.status === 3) { // Maintenance
             if (isAdmin) {
                 actionButtons = `
                     <button class="btn btn-book" onclick="setMaintenance(${room.id}, false)">Mark Available</button>
@@ -152,29 +169,44 @@ function renderRooms() {
             <div class="room-booked-by">Currently booking: ${room.currentBookingUser}</div>
         ` : '';
 
+        const historyTooltip =
+            (isAdmin && room.bookingHistory && room.bookingHistory.length)
+                ? `
+            <div class="booking-history">
+                ${room.bookingHistory.map(b =>
+                    `<div>${b.userName} — ${new Date(b.bookedAt).toLocaleString()}</div>`
+                ).join('')}
+            </div>
+          `
+                : '';
+
         // Show available count
         const availableInfo = `
             <div class="room-type">Available: ${room.availableCount}</div>
         `;
 
         return `
-            <div class="room-card ${statusClass}">
-                <div class="room-header">
-                    <div class="room-number">Room ${room.roomNumber}</div>
-                    <div class="room-status status-${statusClass}">${statusText}</div>
-                </div>
-                <div class="room-details">
-                    <div class="room-type">${room.type}</div>
-                    <div class="room-price">${room.pricePerNight}/night</div>
-                    ${availableInfo}
-                    ${bookingInfo}
-                    ${bookedInfo}
-                </div>
-                <div class="room-actions">
-                    ${actionButtons}
-                </div>
-            </div>
-        `;
+    <div class="room-card ${statusClass}">
+        <div class="room-header">
+            <div class="room-number">Room ${room.roomNumber}</div>
+            <div class="room-status status-${statusClass}">${statusText}</div>
+        </div>
+
+        ${historyTooltip}
+
+        <div class="room-details">
+            <div class="room-type">${room.type}</div>
+            <div class="room-price">${room.pricePerNight}/night</div>
+            ${availableInfo}
+            ${bookingInfo}
+            ${bookedInfo}
+        </div>
+        <div class="room-actions">
+            ${actionButtons}
+        </div>
+    </div>
+`;
+
     }).join('');
 }
 
@@ -192,9 +224,9 @@ async function completeBooking(roomId) {
     await connection.invoke("CompleteBooking", roomId);
 }
 
-async function cancelBooking(roomId) {
-    await connection.invoke("CancelBooking", roomId);
-}
+//async function cancelBooking(roomId) {
+//    await connection.invoke("CancelBooking", roomId);
+//}
 
 async function setMaintenance(roomId, isMaintenance) {
     await connection.invoke("SetMaintenance", roomId, isMaintenance);
