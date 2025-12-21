@@ -1,7 +1,9 @@
+using HotelRoomManagement.Hubs;
+using HotelRoomManagement.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SignalRProject.Data;
-using SignalRProject.Hubs;
+using SignalRProject.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +17,8 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.Requ
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<RoomService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -40,5 +44,5 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 app.MapRazorPages();
-app.MapHub<UserHub>("/hubs/usercount");
+app.MapHub<RoomHub>("/roomHub");
 app.Run();

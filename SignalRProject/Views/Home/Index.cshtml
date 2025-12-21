@@ -1,20 +1,269 @@
-﻿<div class="container mt-4">
-    <div class="card shadow-sm rounded-3">
-        <div class="card-body">
-            <h5 class="card-title mb-3 text-primary fw-semibold">📊 Dashboard Stats</h5>
+﻿@{
+    ViewData["Title"] = "Hotel Room Management";
+}
 
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-medium">👁️ Total Views:</span>
-                <span id="totalViewsCount" class="fw-bold text-success">0</span>
-            </div>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewData["Title"]</title>
 
-            <div class="d-flex justify-content-between align-items-center">
-                <span class="fw-medium">👥 Total Users:</span>
-                <span id="totalUsersCount" class="fw-bold text-success">0</span>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .status-indicator {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+            .status-indicator.connected {
+                color: #4ade80;
+            }
+
+            .status-indicator.disconnected {
+                color: #f87171;
+            }
+
+        .user-input {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+            .user-input input {
+                padding: 12px 20px;
+                font-size: 16px;
+                border: none;
+                border-radius: 8px;
+                width: 300px;
+            }
+
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .room-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+            .room-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+            }
+
+            .room-card.available {
+                border-left: 5px solid #4ade80;
+            }
+
+            .room-card.booking {
+                border-left: 5px solid #fbbf24;
+                animation: pulse 2s infinite;
+            }
+
+            .room-card.booked {
+                border-left: 5px solid #f87171;
+                opacity: 0.8;
+            }
+
+            .room-card.maintenance {
+                border-left: 5px solid #94a3b8;
+                opacity: 0.7;
+            }
+
+        @@keyframes pulse {
+            0%, 100%
+
+        {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.7;
+        }
+
+        }
+
+        .room-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .room-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .room-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .status-available {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-booking {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-booked {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-maintenance {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .room-details {
+            margin-bottom: 15px;
+        }
+
+        .room-type {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .room-price {
+            color: #667eea;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .room-booked-by {
+            color: #64748b;
+            font-size: 13px;
+            font-style: italic;
+            margin-top: 10px;
+        }
+
+        .room-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+            .btn:hover:not(:disabled) {
+                opacity: 0.8;
+            }
+
+            .btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+        .btn-book {
+            background: #4ade80;
+            color: white;
+        }
+
+        .btn-cancel {
+            background: #f87171;
+            color: white;
+        }
+
+        .btn-maintenance {
+            background: #94a3b8;
+            color: white;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+        @@keyframes slideIn {
+            from
+
+        {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🏨 Hotel Room Management System</h1>
+        <div class="status-indicator" id="connectionStatus">
+            ● Connecting to server...
+        </div>
+
+        <div class="user-input">
+            <div style="margin-bottom: 15px;">
+                <button class="btn btn-book" onclick="joinAsGuest()" style="width: 150px; margin-right: 10px;">Join as Guest</button>
+                <button class="btn btn-maintenance" onclick="showAdminLogin()" style="width: 150px;">Admin Login</button>
             </div>
+            <div id="adminLoginBox" style="display: none; margin-bottom: 15px;">
+                <input type="password" id="adminPassword" placeholder="Enter admin password" style="padding: 12px 20px; font-size: 16px; border: 2px solid #667eea; border-radius: 8px; width: 250px; margin-right: 10px;">
+                <button class="btn btn-book" onclick="joinAsAdmin()" style="width: 100px;">Login</button>
+            </div>
+            <div id="userRole" style="color: white; font-weight: bold; margin-bottom: 15px;"></div>
+            <input type="text" id="userName" placeholder="Enter your name to book rooms" value="Guest">
+        </div>
+
+        <div class="rooms-grid" id="roomsGrid">
+            <!-- Rooms will be loaded here dynamically -->
         </div>
     </div>
-</div>
 
-<script src="~/js/signalr.js"></script>
-<script src="~/js/usersCount.js"></script>
+    <script src="~/js/signalr.js"></script>
+
+    <script src="~/js/roomManagement.js"></script>
+</body>
+</html>
